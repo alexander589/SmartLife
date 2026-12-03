@@ -98,6 +98,14 @@ fun HelloMobile(modifier: Modifier = Modifier) {
             fontSize = 14.sp,
             color = Color(0xFF333333)
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = sleepQuality(8.0),
+            fontSize = 14.sp,
+            color = Color(0xFF333333)
+        )
     }
 }
 
