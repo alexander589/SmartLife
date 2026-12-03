@@ -98,6 +98,30 @@ fun HelloMobile(modifier: Modifier = Modifier) {
             fontSize = 14.sp,
             color = Color(0xFF333333)
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = { count = 0 },
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF777777)
+            )
+        ) {
+            Text(
+                text = "Скинути",
+                fontSize = 12.sp,
+                color = Color.White
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = sleepQuality(8.0),
+            fontSize = 14.sp,
+            color = Color(0xFF333333)
+        )
     }
 }
 
