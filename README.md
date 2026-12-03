@@ -33,7 +33,7 @@
 Реалізовані функції Kotlin дають змогу визначати категорію тривалості сну та формувати підсумкову інформацію на основі записів.
 
 Застосунок HelloMobile
-![HelloMobile](screenshots/1.6(2).png)
+![HelloMobile](screenshots/1.6 (2).png)
 
 Робота кнопки скидання
 ![Reset](screenshots/1.6.png)
