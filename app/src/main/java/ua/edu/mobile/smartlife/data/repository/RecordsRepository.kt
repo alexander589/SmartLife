@@ -1,3 +1,4 @@
+
 package ua.edu.mobile.smartlife.data.repository
 
 import kotlinx.coroutines.flow.Flow
@@ -10,10 +11,6 @@ class RecordsRepository(
 
     fun getAllRecords(): Flow<List<RecordEntity>> {
         return recordDao.getAllRecords()
-    }
-
-    fun getRecordsByType(type: String): Flow<List<RecordEntity>> {
-        return recordDao.getRecordsByType(type)
     }
 
     suspend fun insertRecord(record: RecordEntity) {

@@ -1,10 +1,11 @@
+
 package ua.edu.mobile.smartlife.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ua.edu.mobile.smartlife.data.local.RecordEntity
@@ -18,19 +19,28 @@ class RecordsViewModel(
 
     val currentFilter = selectedType
 
-    val records = selectedType
-        .flatMapLatest { type ->
-            if (type == null) {
-                repository.getAllRecords()
-            } else {
-                repository.getRecordsByType(type)
-            }
-        }
+    // Повний список усіх записів.
+    val allRecords = repository.getAllRecords()
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
+
+    // Відфільтрований список тільки для журналу.
+    val records = combine(allRecords, selectedType) { allRecords, type ->
+        if (type == null) {
+            allRecords
+        } else {
+            allRecords.filter { it.type == type }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    private var recentlyDeleted: RecordEntity? = null
 
     fun filterByType(type: String?) {
         selectedType.value = type
@@ -50,7 +60,17 @@ class RecordsViewModel(
 
     fun deleteRecord(record: RecordEntity) {
         viewModelScope.launch {
+            recentlyDeleted = record
             repository.deleteRecord(record)
+        }
+    }
+
+    fun undoDelete() {
+        val record = recentlyDeleted ?: return
+
+        viewModelScope.launch {
+            repository.insertRecord(record)
+            recentlyDeleted = null
         }
     }
 }

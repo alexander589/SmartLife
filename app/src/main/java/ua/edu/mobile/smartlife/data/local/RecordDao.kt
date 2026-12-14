@@ -22,10 +22,4 @@ interface RecordDao {
 
     @Query("SELECT * FROM health_records ORDER BY date DESC")
     fun getAllRecords(): Flow<List<RecordEntity>>
-
-    @Query(
-        "SELECT * FROM health_records " +
-                "WHERE type = :type ORDER BY date DESC"
-    )
-    fun getRecordsByType(type: String): Flow<List<RecordEntity>>
 }
