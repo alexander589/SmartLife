@@ -18,8 +18,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,10 +66,14 @@ fun HomeScreen(
     records: List<RecordEntity>,
     onRecordClick: (Int) -> Unit,
     onAddRecord: () -> Unit,
-    onOpenRecords: () -> Unit
+    onAddWaterGlass: () -> Unit,
+    onOpenRecords: () -> Unit,
+    weatherViewModel: WeatherViewModel
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val profileName = context.getSharedPreferences("smartlife_profile", 0).getString("name", "")?.takeIf { it.isNotBlank() }
 
     val summaryTypes = listOf("Вода", "Пульс", "Сон", "Вага")
     val recentRecords = records.sortedByDescending { it.date }.take(3)
@@ -117,7 +126,7 @@ fun HomeScreen(
             item {
                 Column {
                     Text(
-                        text = "Вітаємо!",
+                        text = profileName?.let { "Вітаємо, $it!" } ?: "Вітаємо!",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -128,6 +137,14 @@ fun HomeScreen(
                         color = Color.Gray
                     )
                 }
+            }
+
+            item {
+                WeatherCard(viewModel = weatherViewModel)
+            }
+
+            item {
+                WaterProgressCard(records = records, onAddWaterGlass = onAddWaterGlass)
             }
 
             items(summaryTypes.chunked(2)) { rowTypes ->
@@ -212,6 +229,44 @@ fun HomeScreen(
         AboutAppDialog(
             onDismiss = { showAboutDialog = false }
         )
+    }
+}
+
+@Composable
+private fun WaterProgressCard(records: List<RecordEntity>, onAddWaterGlass: () -> Unit) {
+    val todayStart = remember { java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+    val consumed = records.filter { it.type == "Вода" && it.date >= todayStart }
+        .sumOf { it.title.replace(',', '.').toDoubleOrNull() ?: 0.0 }
+    val context = LocalContext.current
+    val target = context.getSharedPreferences("smartlife_profile", 0).getFloat("water_goal", 2f).toDouble()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = homeCardOrange)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.WaterDrop, null, tint = homeAccentOrange)
+                Spacer(Modifier.width(8.dp))
+                Text("Водний баланс", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.weight(1f))
+                Text("${"%.2f".format(consumed)} / ${"%.1f".format(target)} л", color = homeAccentOrange, fontWeight = FontWeight.Bold)
+            }
+            LinearProgressIndicator(
+                progress = { (consumed / target).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(9.dp),
+                color = homeAccentOrange,
+                trackColor = Color.White
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Ціль на день", color = Color.DarkGray, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.weight(1f))
+                FilledTonalButton(
+                    onClick = onAddWaterGlass,
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White, contentColor = homeAccentOrange)
+                ) { Text("+ Склянка 250 мл") }
+            }
+        }
     }
 }
 

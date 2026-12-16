@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,10 +27,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ua.edu.mobile.smartlife.data.local.RecordEntity
+import ua.edu.mobile.smartlife.data.export.CsvExporter
 import ua.edu.mobile.smartlife.ui.components.AddRecordDialog
 import ua.edu.mobile.smartlife.ui.auth.LoginScreen
 import ua.edu.mobile.smartlife.ui.auth.RegisterScreen
 import ua.edu.mobile.smartlife.ui.home.HomeScreen
+import ua.edu.mobile.smartlife.ui.home.WeatherViewModel
 import ua.edu.mobile.smartlife.ui.profile.ProfileScreen
 import ua.edu.mobile.smartlife.ui.records.RecordDetailsScreen
 import ua.edu.mobile.smartlife.ui.records.RecordsScreen
@@ -49,7 +52,7 @@ private object Routes {
 }
 
 @Composable
-fun SmartLifeApp(viewModel: RecordsViewModel) {
+fun SmartLifeApp(viewModel: RecordsViewModel, weatherViewModel: WeatherViewModel) {
 
     val navController = rememberNavController()
 
@@ -60,6 +63,8 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
     val records by viewModel.records.collectAsStateWithLifecycle()
 
     val selectedType by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.currentSearch.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     var dialogRecord by remember {
         mutableStateOf<RecordEntity?>(null)
@@ -168,9 +173,15 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                         dialogRecord = null
                         showAddDialog = true
                     },
+                    onAddWaterGlass = {
+                        viewModel.addRecord(
+                            RecordEntity(type = "Вода", title = "0.25", description = "Склянка води", date = System.currentTimeMillis())
+                        )
+                    },
                     onOpenRecords = {
                         navController.navigate(Routes.RECORDS)
-                    }
+                    },
+                    weatherViewModel = weatherViewModel
                 )
             }
 
@@ -179,6 +190,9 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                 RecordsScreen(
                     records = records,
                     selectedType = selectedType,
+                    searchQuery = searchQuery,
+                    onSearchChange = viewModel::searchRecords,
+                    onExportCsv = { CsvExporter.share(context, records) },
                     onFilterChange = viewModel::filterByType,
                     onAddRecord = {
                         dialogRecord = null

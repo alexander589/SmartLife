@@ -10,7 +10,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +39,9 @@ private val recordsScreenBackground = Color(0xFFFFF8F0)
 fun RecordsScreen(
     records: List<RecordEntity>,
     selectedType: String?,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onExportCsv: () -> Unit,
     onFilterChange: (String?) -> Unit,
     onAddRecord: () -> Unit,
     onEditRecord: (RecordEntity) -> Unit,
@@ -110,6 +117,37 @@ fun RecordsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Пошук за значенням або нотаткою") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = recordsAccentOrange,
+                        cursorColor = recordsAccentOrange,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    )
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onExportCsv, enabled = records.isNotEmpty()) {
+                        Icon(Icons.Default.FileDownload, contentDescription = null, tint = recordsAccentOrange)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Експорт CSV", color = recordsAccentOrange)
+                    }
+                }
+            }
+
             // Фільтри категорій
             item {
                 Row(
@@ -170,10 +208,10 @@ fun RecordsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (selectedType == null) {
-                                "Записів поки немає"
-                            } else {
-                                "Записів цієї категорії поки немає"
+                            text = when {
+                                searchQuery.isNotBlank() -> "За вашим запитом нічого не знайдено"
+                                selectedType == null -> "Записів поки немає"
+                                else -> "Записів цієї категорії поки немає"
                             },
                             color = Color.Gray
                         )
