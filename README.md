@@ -62,7 +62,7 @@
 
 Рисунок 4 – Екран статистики показників
 
-![екран статистики](screenshots/statistic2.png)
+![екран статистики](screenshots/statisitc2.png)
 
 ### 5. Налаштування профілю
 
@@ -187,7 +187,7 @@ RecordsViewModel отримує дані з репозиторію, керує �
 
 Рисунок 9 – Відображення збережених погодних даних без підключення до інтернету
 
-![погода без інтернету](screenshots/weatherwhitoutinternet.png)
+![погода без інтернету](screenshots/weatherwithoutinternet.png)
 
 ## Контрольні питання
 
