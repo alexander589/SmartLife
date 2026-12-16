@@ -192,7 +192,7 @@ fun SmartLifeApp(viewModel: RecordsViewModel, weatherViewModel: WeatherViewModel
                     selectedType = selectedType,
                     searchQuery = searchQuery,
                     onSearchChange = viewModel::searchRecords,
-                    onExportCsv = { CsvExporter.share(context, records) },
+                    onExportCsv = { CsvExporter.share(context, allRecords) },
                     onFilterChange = viewModel::filterByType,
                     onAddRecord = {
                         dialogRecord = null
