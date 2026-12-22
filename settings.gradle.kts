@@ -22,5 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SmartLife"
+rootProject.name = "Smartlife"
 include(":app")
+ 
