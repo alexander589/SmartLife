@@ -2,6 +2,11 @@
 package ua.edu.mobile.smartlife.ui.records
 
 import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -103,6 +108,12 @@ fun RecordDetailsScreen(
                         text = "Примітка: ${record.description.ifBlank { "Не вказано" }}",
                         color = TextColor
                     )
+                    if (!record.photoUri.isNullOrBlank()) {
+                        AsyncImage(model = Uri.parse(record.photoUri), contentDescription = "Фото запису", modifier = Modifier.fillMaxWidth().height(190.dp), contentScale = ContentScale.Crop)
+                    }
+                    if (record.latitude != null && record.longitude != null) {
+                        Text("Координати: ${record.latitude}, ${record.longitude}", color = TextColor)
+                    }
                 }
             }
 

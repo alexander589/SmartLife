@@ -32,7 +32,8 @@ class MainActivity : ComponentActivity() {
         val database = DatabaseProvider.getDatabase(applicationContext)
 
         val recordsFactory = RecordsViewModelFactory(
-            RecordsRepository(database.recordDao())
+            RecordsRepository(database.recordDao()),
+            applicationContext
         )
 
         val weatherRepository = WeatherRepository(

@@ -12,10 +12,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ua.edu.mobile.smartlife.data.local.RecordEntity
+import ua.edu.mobile.smartlife.data.location.LocationClient
 import ua.edu.mobile.smartlife.data.repository.RecordsRepository
 
 class RecordsViewModel(
-    private val repository: RecordsRepository
+    private val repository: RecordsRepository,
+    private val locationClient: LocationClient
 ) : ViewModel() {
 
     private val selectedType = MutableStateFlow<String?>(null)
@@ -55,7 +57,18 @@ class RecordsViewModel(
 
     fun addRecord(record: RecordEntity) {
         viewModelScope.launch {
-            repository.insertRecord(record)
+            // Отримуємо координати перед збереженням запису, як у зразку практичної.
+            // Якщо GPS недоступний або дозвіл не надано, запис усе одно збережеться.
+            val location = runCatching {
+                locationClient.getCurrentLocation()
+            }.getOrNull()
+
+            repository.insertRecord(
+                record.copy(
+                    latitude = record.latitude ?: location?.latitude,
+                    longitude = record.longitude ?: location?.longitude
+                )
+            )
         }
     }
 

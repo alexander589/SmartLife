@@ -16,5 +16,8 @@ data class RecordEntity(
 
     val description: String,
 
-    val date: Long
+    val date: Long,
+    val photoUri: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
