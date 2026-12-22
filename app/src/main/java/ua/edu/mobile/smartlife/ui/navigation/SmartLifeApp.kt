@@ -6,7 +6,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -18,7 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel as composeViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,15 +30,28 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ua.edu.mobile.smartlife.data.local.RecordEntity
+import ua.edu.mobile.smartlife.data.export.CsvExporter
 import ua.edu.mobile.smartlife.ui.components.AddRecordDialog
 import ua.edu.mobile.smartlife.ui.auth.LoginScreen
 import ua.edu.mobile.smartlife.ui.auth.RegisterScreen
 import ua.edu.mobile.smartlife.ui.home.HomeScreen
+import ua.edu.mobile.smartlife.ui.home.WeatherViewModel
 import ua.edu.mobile.smartlife.ui.profile.ProfileScreen
 import ua.edu.mobile.smartlife.ui.records.RecordDetailsScreen
 import ua.edu.mobile.smartlife.ui.records.RecordsScreen
 import ua.edu.mobile.smartlife.ui.statistics.StatisticsScreen
+import ua.edu.mobile.smartlife.ui.ble.BleScreen
+import ua.edu.mobile.smartlife.ui.devices.DevicesScreen
+import ua.edu.mobile.smartlife.ui.location.LocationScreen
+import ua.edu.mobile.smartlife.ui.location.LocationViewModel
+import ua.edu.mobile.smartlife.ui.location.LocationViewModelFactory
+import ua.edu.mobile.smartlife.ui.location.MapScreen
+import ua.edu.mobile.smartlife.ui.sensors.SensorsScreen
+import ua.edu.mobile.smartlife.ui.sensors.SensorsViewModel
+import ua.edu.mobile.smartlife.ui.sensors.SensorsViewModelFactory
 import ua.edu.mobile.smartlife.ui.viewmodel.RecordsViewModel
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 private object Routes {
     const val LOGIN = "login"
@@ -43,13 +60,18 @@ private object Routes {
     const val RECORDS = "records"
     const val STATISTICS = "statistics"
     const val PROFILE = "profile"
+    const val FEATURES = "features"
+    const val BLE = "ble"
+    const val LOCATION = "location"
+    const val MAP = "map"
+    const val SENSORS = "sensors"
     const val DETAILS = "details/{recordId}"
 
     fun details(id: Int) = "details/$id"
 }
 
 @Composable
-fun SmartLifeApp(viewModel: RecordsViewModel) {
+fun SmartLifeApp(viewModel: RecordsViewModel, weatherViewModel: WeatherViewModel) {
 
     val navController = rememberNavController()
 
@@ -60,6 +82,8 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
     val records by viewModel.records.collectAsStateWithLifecycle()
 
     val selectedType by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.currentSearch.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     var dialogRecord by remember {
         mutableStateOf<RecordEntity?>(null)
@@ -76,7 +100,9 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
         Routes.HOME,
         Routes.RECORDS,
         Routes.STATISTICS,
-        Routes.PROFILE
+        Routes.PROFILE,
+        Routes.FEATURES,
+        Routes.MAP
     )
 
     Scaffold(
@@ -88,6 +114,8 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                         Triple(Routes.HOME, "Головна", Icons.Default.Home),
                         Triple(Routes.RECORDS, "Журнал", Icons.Default.List),
                         Triple(Routes.STATISTICS, "Статистика", Icons.Default.BarChart),
+                        Triple(Routes.FEATURES, "Функції", Icons.Default.Devices),
+                        Triple(Routes.MAP, "Карта", Icons.Default.Map),
                         Triple(Routes.PROFILE, "Профіль", Icons.Default.Person)
                     )
 
@@ -112,7 +140,13 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                                 )
                             },
                             label = {
-                                Text(label)
+                                Text(
+                                    text = label,
+                                    fontSize = if (route == Routes.STATISTICS) 10.sp else 12.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         )
                     }
@@ -168,9 +202,15 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                         dialogRecord = null
                         showAddDialog = true
                     },
+                    onAddWaterGlass = {
+                        viewModel.addRecord(
+                            RecordEntity(type = "Вода", title = "0.25", description = "Склянка води", date = System.currentTimeMillis())
+                        )
+                    },
                     onOpenRecords = {
                         navController.navigate(Routes.RECORDS)
-                    }
+                    },
+                    weatherViewModel = weatherViewModel
                 )
             }
 
@@ -179,6 +219,9 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                 RecordsScreen(
                     records = records,
                     selectedType = selectedType,
+                    searchQuery = searchQuery,
+                    onSearchChange = viewModel::searchRecords,
+                    onExportCsv = { CsvExporter.share(context, allRecords) },
                     onFilterChange = viewModel::filterByType,
                     onAddRecord = {
                         dialogRecord = null
@@ -214,6 +257,55 @@ fun SmartLifeApp(viewModel: RecordsViewModel) {
                         launchSingleTop = true
                     }
                 }
+            }
+
+            composable(Routes.FEATURES) {
+                DevicesScreen(
+                    onOpenBle = { navController.navigate(Routes.BLE) },
+                    onOpenLocation = { navController.navigate(Routes.LOCATION) },
+                    onOpenSensors = { navController.navigate(Routes.SENSORS) }
+                )
+            }
+
+            composable(Routes.LOCATION) {
+                val locationFactory = remember(context) { LocationViewModelFactory(context.applicationContext) }
+                val locationViewModel: LocationViewModel = composeViewModel(factory = locationFactory)
+                LocationScreen(
+                    viewModel = locationViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.MAP) {
+                MapScreen(
+                    records = allRecords,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.SENSORS) {
+                val sensorsFactory = remember(context) { SensorsViewModelFactory(context.applicationContext) }
+                val sensorsViewModel: SensorsViewModel = composeViewModel(factory = sensorsFactory)
+                SensorsScreen(
+                    viewModel = sensorsViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.BLE) {
+                BleScreen(
+                    onBack = { navController.popBackStack() },
+                    onSavePulse = { pulse ->
+                        viewModel.addRecord(
+                            RecordEntity(
+                                type = "Пульс",
+                                title = pulse.toString(),
+                                description = "Виміряно BLE-пульсометром",
+                                date = System.currentTimeMillis()
+                            )
+                        )
+                    }
+                )
             }
 
             // Деталі шукаються у повному списку.

@@ -1,7 +1,14 @@
 
 package ua.edu.mobile.smartlife.ui.components
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +41,9 @@ fun AddRecordDialog(
     var description by remember(record) {
         mutableStateOf(record?.description ?: "")
     }
+
+    var photoUri by remember(record) { mutableStateOf(record?.photoUri) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> photoUri = uri?.toString() }
 
     var errorMessage by remember(record) {
         mutableStateOf("")
@@ -150,6 +160,11 @@ fun AddRecordDialog(
                     }
                 )
 
+                OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (photoUri == null) "Додати фото до запису" else "Фото додано")
+                }
+                if (photoUri != null) Text("Фото прикріплено")
+
                 if (errorMessage.isNotEmpty()) {
                     Text(
                         text = errorMessage,
@@ -172,7 +187,10 @@ fun AddRecordDialog(
                                 title = title.trim(),
                                 description = description.trim(),
                                 date = record?.date
-                                    ?: System.currentTimeMillis()
+                                    ?: System.currentTimeMillis(),
+                                photoUri = photoUri,
+                                latitude = record?.latitude,
+                                longitude = record?.longitude
                             )
                         )
                     }
