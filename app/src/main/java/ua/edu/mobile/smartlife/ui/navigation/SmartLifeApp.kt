@@ -30,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ua.edu.mobile.smartlife.data.local.RecordEntity
+import ua.edu.mobile.smartlife.data.auth.AuthSessionManager
 import ua.edu.mobile.smartlife.data.export.CsvExporter
 import ua.edu.mobile.smartlife.ui.components.AddRecordDialog
 import ua.edu.mobile.smartlife.ui.auth.LoginScreen
@@ -157,7 +158,7 @@ fun SmartLifeApp(viewModel: RecordsViewModel, weatherViewModel: WeatherViewModel
 
         NavHost(
             navController = navController,
-            startDestination = Routes.LOGIN,
+            startDestination = if (AuthSessionManager.hasSavedSession(context)) Routes.HOME else Routes.LOGIN,
             modifier = Modifier.padding(innerPadding)
         ) {
 
@@ -249,6 +250,7 @@ fun SmartLifeApp(viewModel: RecordsViewModel, weatherViewModel: WeatherViewModel
             // Профіль також отримує повний список.
             composable(Routes.PROFILE) {
                 ProfileScreen(allRecords) {
+                    AuthSessionManager.clear(context)
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.HOME) {
                             inclusive = true

@@ -20,6 +20,9 @@ interface RecordDao {
     @Delete
     suspend fun delete(record: RecordEntity)
 
+    @Query("DELETE FROM health_records WHERE id = :recordId")
+    suspend fun deleteById(recordId: Int)
+
     @Query("SELECT * FROM health_records ORDER BY date DESC")
     fun getAllRecords(): Flow<List<RecordEntity>>
 
